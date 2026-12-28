@@ -127,7 +127,7 @@ in {
       };
       services = {
         docker.enable = true;
-        ollama.enable = false;
+        ollama.enable = true;
         virtualization = {
           enable = false;
           guiApps = false;
