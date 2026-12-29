@@ -1,18 +1,8 @@
-{inputs, ...}: {
-  imports = [
-    ./home.nix
-    ../common
-    ../../features/home
-
-    inputs.sops-nix.homeManagerModules.sops
-  ];
+{...}: {
+  imports = [./base.nix];
 
   features.home = {
-    apps = {
-      editor = {
-        nixvim.enable = true;
-      };
-    };
+    apps.editor.nixvim.enable = true;
     cli = {
       sh.enable = true;
       zoxide.enable = true;

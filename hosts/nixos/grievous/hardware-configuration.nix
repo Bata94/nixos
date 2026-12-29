@@ -6,9 +6,8 @@
   lib,
   modulesPath,
   ...
-}:
-{
-  imports = [ (modulesPath + "/installer/scan/not-detected.nix") ];
+}: {
+  imports = [(modulesPath + "/installer/scan/not-detected.nix")];
 
   boot.initrd.availableKernelModules = [
     "xhci_pci"
@@ -25,7 +24,7 @@
     "kvm-intel"
     "i915"
   ];
-  boot.extraModulePackages = [ ];
+  boot.extraModulePackages = [];
 
   # fileSystems."/" =
   #   { device = "/dev/disk/by-uuid/b7ce5268-a2f1-41d3-b4e4-fb72fdc4d7b2";

@@ -59,13 +59,8 @@ rebuild-system:
   nixos-rebuild switch --flake . &>nixos-switch.log || (
   cat nixos-switch.log | grep --color error && false)
 
-# Rebuild local Home-Manager
-rebuild-home-manager:
-  home-manager switch --flake . &>home-manager-switch.log || (
-  cat home-manager-switch.log | grep --color error && false)
-
-# Rebuild local System and Home-Manager
-rebuild: rebuild-system rebuild-home-manager
+# Rebuild local system (includes Home-Manager)
+rebuild: rebuild-system
   @echo "Done :)"
 
 # Enter a development shell
