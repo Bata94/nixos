@@ -82,9 +82,31 @@
         enable = true;
         virtKeyboard = false;
         nvidia_envs = true;
-        exec-once-services = ["easyeffects --gapplication-service"];
+        exec-once-services = [];
         exec-once-apps = [];
+        monitors = [
+          {
+            output = "DP-1";
+            mode = "3440x1440@74.98Hz";
+            position = "0x0";
+            vrr = true;
+            scale = "1";
+          }
+          {
+            output = "HDMI-A-1";
+            mode = "preferred";
+            position = "760x1440";
+            scale = "1";
+          }
+          {
+            output = "";
+            mode = "preferred";
+            position = "auto";
+            scale = "auto";
+          }
+        ];
       };
+      noctalia.enable = true;
     };
   };
 }

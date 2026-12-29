@@ -31,9 +31,29 @@
       dunst.enable = false;
       hyprland = {
         enable = true;
-        tablet = true;
         virtKeyboard = true;
+        monitors = [
+          {
+            output = "desc:Sharp Corporation 0x1517";
+            mode = "preferred";
+            position = "auto-right";
+            scale = "2";
+          }
+          {
+            output = "desc:LG Display 0x0555";
+            mode = "preferred";
+            position = "auto";
+            scale = "1.5";
+          }
+          {
+            output = "";
+            mode = "preferred";
+            position = "auto";
+            scale = "auto";
+          }
+        ];
       };
+      noctalia.enable = true;
     };
   };
 }

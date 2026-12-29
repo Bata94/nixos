@@ -710,6 +710,22 @@
         "type": "github"
       }
     },
+    "noctalia-plugins-community": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1798554009,
+        "narHash": "sha256-BmUQLGVoIurXBP1h7UniqNSG6JrzRGo57PZtZIXHOv0=",
+        "owner": "noctalia-dev",
+        "repo": "community-plugins",
+        "rev": "06ebbe68369ce88490d7ad34713c5fec4def555f",
+        "type": "github"
+      },
+      "original": {
+        "owner": "noctalia-dev",
+        "repo": "community-plugins",
+        "type": "github"
+      }
+    },
     "pre-commit-hooks": {
       "inputs": {
         "flake-compat": "flake-compat",
@@ -742,6 +758,7 @@
         "nixpkgs": "nixpkgs_2",
         "nixvim": "nixvim",
         "noctalia": "noctalia",
+        "noctalia-plugins-community": "noctalia-plugins-community",
         "sops-nix": "sops-nix",
         "zen-browser": "zen-browser"
       }

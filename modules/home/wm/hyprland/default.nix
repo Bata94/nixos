@@ -2,7 +2,6 @@
   config,
   lib,
   pkgs,
-  inputs,
   ...
 }:
 with lib;
@@ -12,10 +11,6 @@ in {
   options.features.home.wm.hyprland = {
     enable = mkEnableOption "Enable Hyprland";
     virtKeyboard = mkOption {
-      type = types.bool;
-      default = false;
-    };
-    tablet = mkOption {
       type = types.bool;
       default = false;
     };
@@ -32,15 +27,26 @@ in {
       default = [];
     };
     monitors = mkOption {
-      type = types.listOf types.str;
+      type = types.listOf (types.attrsOf types.anything);
       default = [];
+      description = "Hyprland monitor specifications passed to hl.monitor().";
+      example = literalExpression ''
+        [
+          {
+            output = "DP-1";
+            mode = "3440x1440@74.98Hz";
+            position = "0x0";
+            vrr = true;
+            scale = "1";
+          }
+        ]
+      '';
     };
   };
 
   imports = [
     ./hyprland.nix
     ./hyprpaper.nix
-    inputs.noctalia.homeModules.default
   ];
 
   config = mkIf cfg.enable {
@@ -53,11 +59,9 @@ in {
     '';
     home.packages = with pkgs;
       [
-        #   alacritty
         killall
 
         wireplumber
-        # ulauncher
 
         hyprpolkitagent
         hyprpwcenter
@@ -76,10 +80,13 @@ in {
         wf-recorder
         wl-mirror
         wl-clipboard
+        cliphist
         hyprland-protocols
+        hyprland-guiutils
         hyprpicker
         hyprpaper
         hypridle
+        easyeffects
         xdg-utils
         xdg-desktop-portal-hyprland
       ]

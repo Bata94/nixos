@@ -24,7 +24,7 @@
   home = {
     username = lib.mkDefault "bata";
     homeDirectory = lib.mkDefault "/home/${config.home.username}";
-    stateVersion = "26.05";
+    stateVersion = "27.05";
     packages = [pkgs.opencode];
 
     sessionVariables = {
