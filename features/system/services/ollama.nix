@@ -14,7 +14,7 @@ in {
     # environment.systemPackages = [pkgs.oterm];
     services.ollama = {
       enable = true;
-      # acceleration = "cuda";
+      package = pkgs.ollama-cuda;
     };
   };
 }

@@ -37,7 +37,7 @@
       inputs.hyprland.follows = "hyprland"; # IMPORTANT
     };
     quickshell = {
-      url = "git+https://git.outfoxxed.me/outfoxxed/quickshell";
+      url = "git+https://github.com/quickshell-mirror/quickshell";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     noctalia = {

@@ -91,7 +91,7 @@
     git
     htop
     btop
-    nvtopPackages.full
+    nvtop
     powertop
   ];
 
