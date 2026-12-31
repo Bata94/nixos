@@ -32,19 +32,25 @@
       hyprland = {
         enable = true;
         virtKeyboard = true;
+        touch = {
+          enable = true;
+          autoRotate = true;
+        };
         monitors = [
+          # Key the internal panel by output name (not EDID description) so
+          # iio-hyprland updates this rule and preserves mode/scale/position.
           {
-            output = "desc:Sharp Corporation 0x1517";
+            output = "eDP-1";
             mode = "preferred";
             position = "auto-right";
             scale = "2";
           }
-          {
-            output = "desc:LG Display 0x0555";
-            mode = "preferred";
-            position = "auto";
-            scale = "1.5";
-          }
+          # {
+          #   output = "desc:LG Display 0x0555";
+          #   mode = "preferred";
+          #   position = "auto";
+          #   scale = "1.5";
+          # }
           {
             output = "";
             mode = "preferred";

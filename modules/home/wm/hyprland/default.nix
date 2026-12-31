@@ -14,6 +14,10 @@ in {
       type = types.bool;
       default = false;
     };
+    touch = {
+      enable = mkEnableOption "Enable touchscreen gestures and tablet-mode handling";
+      autoRotate = mkEnableOption "Automatically rotate the display with iio-hyprland";
+    };
     nvidia_envs = mkOption {
       type = types.bool;
       default = false;

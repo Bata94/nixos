@@ -1,5 +1,6 @@
 {
   config,
+  inputs,
   pkgs,
   lib,
   ...
@@ -9,6 +10,21 @@ let
   cfg = config.features.home.wm.hyprland;
   toLua = lib.generators.toLua {};
 
+  oskToggle = pkgs.writeShellApplication {
+    name = "osk-toggle";
+    runtimeInputs = [pkgs.procps];
+    text = ''
+      if pgrep -x wvkbd-mobintl >/dev/null; then
+        pkill --signal RTMIN -x wvkbd-mobintl
+      fi
+    '';
+  };
+
+  tabletModeDaemon = pkgs.writers.writePython3Bin "hyprland-tablet-mode" {
+    libraries = [pkgs.python3Packages.evdev];
+    doCheck = false;
+  } (builtins.readFile ./tablet-mode.py);
+
   startCommands =
     [
       "systemctl --user start hyprpolkitagent"
@@ -17,7 +33,8 @@ let
       "easyeffects --gapplication-service"
       "noctalia"
     ]
-    ++ optional cfg.virtKeyboard "wvkbd-mobintl --hidden"
+    ++ optional (cfg.virtKeyboard && !cfg.touch.enable) "wvkbd-mobintl --hidden"
+    ++ optional cfg.touch.autoRotate "iio-hyprland"
     ++ cfg.exec-once-services
     ++ cfg.exec-once-apps;
 
@@ -60,11 +77,38 @@ in {
       };
     };
 
+    home.packages =
+      optionals cfg.touch.autoRotate [pkgs.jq]
+      ++ optional cfg.touch.enable oskToggle;
+
+    systemd.user.services.hyprland-tablet-mode = mkIf (cfg.touch.enable && cfg.virtKeyboard) {
+      Unit = {
+        Description = "Surface tablet-mode detection and virtual keyboard manager";
+        PartOf = ["hyprland-session.target"];
+        After = ["hyprland-session.target"];
+      };
+      Service = {
+        ExecStart = "${tabletModeDaemon}/bin/hyprland-tablet-mode";
+        Environment = ["WVKBD=${pkgs.wvkbd}/bin/wvkbd-mobintl"];
+        Restart = "always";
+        RestartSec = 2;
+      };
+      Install.WantedBy = ["hyprland-session.target"];
+    };
+
     wayland.windowManager.hyprland = {
       enable = true;
       package = null;
       portalPackage = null;
       configType = "lua";
+
+      plugins = optionals cfg.touch.enable [
+        inputs.hyprgrass.packages.${pkgs.stdenv.hostPlatform.system}.hyprgrass
+      ];
+
+      extraLuaFiles = mkIf cfg.touch.enable {
+        touch = ./config-touch.lua;
+      };
 
       systemd = {
         enable = true;

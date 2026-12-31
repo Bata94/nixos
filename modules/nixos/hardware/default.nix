@@ -9,6 +9,7 @@
     ./opengl.nix
     ./power.nix
     ./printing.nix
+    ./surface.nix
     ./systemd.nix
     ./time.nix
   ];

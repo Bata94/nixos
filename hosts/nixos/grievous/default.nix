@@ -20,6 +20,7 @@
       opengl.enable = true;
       printing.enable = true;
       power.enable = true;
+      surface.enable = true;
       systemd.enable = true;
       time.enable = true;
     };
