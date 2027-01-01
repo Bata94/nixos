@@ -25,6 +25,7 @@
       services = {
         docker.enable = true;
         ollama.enable = true;
+        sshd.enable = true;
         tailscale.enable = true;
         virtualization = {
           enable = true;
@@ -33,6 +34,10 @@
       };
     };
   };
+
+  # Keep recent build outputs longer so the remote builds from grievous,
+  # including the patched Surface kernel, stay cached between updates.
+  nix.gc.options = "--delete-older-than 30d";
 
   services.fwupd.enable = true;
 
