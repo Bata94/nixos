@@ -1,0 +1,18 @@
+id = "bata/eyecandy"
+name = "Hyprland EyeCandy"
+version = "1.0.0"
+plugin_api = 24
+author = "bata"
+license = "MIT"
+icon = "wand"
+description = "Toggle Hyprland visual effects independently of the power profile."
+tags = ["hyprland", "desktop", "utility"]
+dependencies = ["hypr-eyecandy", "hyprctl"]
+
+[[service]]
+id = "state"
+entry = "service.luau"
+
+[[shortcut]]
+id = "toggle"
+entry = "shortcut.luau"

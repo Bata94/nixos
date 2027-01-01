@@ -20,6 +20,7 @@ in {
       enable = true;
       extraPackages = with pkgs; [
         jq
+        procps
         xdg-utils
         tailscale
       ];
@@ -75,12 +76,17 @@ in {
           };
         };
 
-        control_center.shortcuts = [
-          {type = "wifi";}
-          {type = "caffeine";}
-          {type = "nightlight";}
-          {type = "notification";}
-        ];
+        control_center.shortcuts =
+          [
+            {type = "wifi";}
+            {type = "caffeine";}
+            {type = "nightlight";}
+            {type = "notification";}
+            {type = "bata/eyecandy:toggle";}
+          ]
+          ++ optional config.features.home.wm.hyprland.touch.autoRotate {
+            type = "nikolaj-zwergius/iio_lock:toggle";
+          };
 
         desktop_widgets = {
           schema_version = 2;
@@ -112,8 +118,19 @@ in {
 
         plugins = {
           auto_update = "none";
-          enabled = ["davemhammer/tailscale"];
+          enabled =
+            [
+              "davemhammer/tailscale"
+              "bata/eyecandy"
+            ]
+            ++ optional config.features.home.wm.hyprland.touch.autoRotate "nikolaj-zwergius/iio_lock";
           source = [
+            {
+              name = "local";
+              kind = "path";
+              location = "${./plugins}";
+              enabled = true;
+            }
             {
               name = "nix-community";
               kind = "path";

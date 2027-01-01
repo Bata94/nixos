@@ -18,7 +18,23 @@ local menu = ipc .. " panel-toggle launcher"
 ---- LOOK AND FEEL ----
 -----------------------
 
-local inactive_opacity = 0.97
+-- Written by hypr-eyecandy so config reloads preserve the effective effect state.
+local function eyecandy_enabled()
+	local runtime = os.getenv("XDG_RUNTIME_DIR")
+	if not runtime then
+		return true
+	end
+	local file = io.open(runtime .. "/hypr-eyecandy-enabled", "r")
+	if not file then
+		return true
+	end
+	local enabled = file:read("*l")
+	file:close()
+	return enabled ~= "false"
+end
+
+local visual_effects_enabled = eyecandy_enabled()
+local inactive_opacity = visual_effects_enabled and 0.97 or 1.0
 
 hl.config({
 	general = {
@@ -46,14 +62,14 @@ hl.config({
 		fullscreen_opacity = 1.0,
 
 		shadow = {
-			enabled = true,
+			enabled = visual_effects_enabled,
 			range = 4,
 			render_power = 3,
 			color = 0xee1a1a1a,
 		},
 
 		blur = {
-			enabled = true,
+			enabled = visual_effects_enabled,
 			size = 3,
 			passes = 2,
 			vibrancy = 0.1696,
@@ -61,7 +77,7 @@ hl.config({
 	},
 
 	animations = {
-		enabled = true,
+		enabled = visual_effects_enabled,
 	},
 })
 
@@ -263,40 +279,7 @@ hl.bind("Print", hl.dsp.exec_cmd("grimblast save area ~/Pictures/Screenshots/$(d
 hl.bind("SHIFT + Print", hl.dsp.exec_cmd("grimblast save output ~/Pictures/Screenshots/$(date +%s_grimblast).png"))
 hl.bind("CTRL + Print", hl.dsp.exec_cmd("grimblast save active ~/Pictures/Screenshots/$(date +%s_grimblast).png"))
 
-hl.bind(mainMod .. " + P", function()
-	if hl.get_config("decoration.inactive_opacity") < 1.0 then
-		hl.config({
-			decoration = {
-				shadow = {
-					enabled = false,
-				},
-				blur = {
-					enabled = false,
-				},
-				inactive_opacity = 1.0,
-			},
-			animations = {
-				enabled = false,
-			},
-		})
-	else
-		hl.config({
-			decoration = {
-				shadow = {
-					enabled = true,
-				},
-				blur = {
-					enabled = true,
-				},
-				inactive_opacity = inactive_opacity,
-			},
-			animations = {
-				enabled = true,
-			},
-		})
-	end
-	hl.exec_cmd(ipc .. " powerProfile toggleNoctaliaPerformance")
-end)
+hl.bind(mainMod .. " + P", hl.dsp.exec_cmd(ipc .. " power-cycle next"))
 
 --------------------------------
 ---- WINDOWS AND WORKSPACES ----

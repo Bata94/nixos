@@ -25,12 +25,135 @@ let
     doCheck = false;
   } (builtins.readFile ./tablet-mode.py);
 
+  eyecandy = pkgs.writeShellApplication {
+    name = "hypr-eyecandy";
+    runtimeInputs = [
+      pkgs.hyprland
+      pkgs.systemd
+    ];
+    text = ''
+      runtime_dir="''${XDG_RUNTIME_DIR:-}"
+      if [ -z "$runtime_dir" ]; then
+        echo "hypr-eyecandy: XDG_RUNTIME_DIR is not set" >&2
+        exit 1
+      fi
+
+      mode_file="$runtime_dir/hypr-eyecandy-mode"
+      enabled_file="$runtime_dir/hypr-eyecandy-enabled"
+      profile_file="$runtime_dir/hypr-power-profile"
+
+      read_mode() {
+        local mode=auto
+        if [ -r "$mode_file" ]; then
+          IFS= read -r mode < "$mode_file" || true
+        fi
+        case "$mode" in
+          auto|on|off) printf '%s\n' "$mode" ;;
+          *) printf 'auto\n' ;;
+        esac
+      }
+
+      update_profile() {
+        local profile="''${NOCTALIA_POWER_PROFILE:-}"
+        local raw
+        if [ -z "$profile" ]; then
+          if raw="$(busctl --system get-property \
+            org.freedesktop.UPower.PowerProfiles \
+            /org/freedesktop/UPower/PowerProfiles \
+            org.freedesktop.UPower.PowerProfiles \
+            ActiveProfile 2>/dev/null)"; then
+            profile="''${raw#s \"}"
+            profile="''${profile%\"}"
+          fi
+        fi
+        if [ -z "$profile" ] && [ -r "$profile_file" ]; then
+          IFS= read -r profile < "$profile_file" || true
+        fi
+        if [ -n "$profile" ]; then
+          printf '%s\n' "$profile" > "$profile_file"
+        fi
+      }
+
+      read_profile() {
+        if [ -n "''${NOCTALIA_POWER_PROFILE:-}" ]; then
+          printf '%s\n' "$NOCTALIA_POWER_PROFILE"
+        elif [ -r "$profile_file" ]; then
+          local profile=""
+          IFS= read -r profile < "$profile_file" || true
+          printf '%s\n' "$profile"
+        fi
+      }
+
+      apply_state() {
+        local mode profile effects=false inactive_opacity=1.0
+        mode="$(read_mode)"
+        profile="$(read_profile)"
+        case "$mode" in
+          on)
+            effects=true
+            ;;
+          off)
+            effects=false
+            ;;
+          auto)
+            if [ "$profile" != "power-saver" ]; then
+              effects=true
+            fi
+            ;;
+        esac
+        if [ "$effects" = true ]; then
+          inactive_opacity=0.97
+        fi
+        printf '%s\n' "$effects" > "$enabled_file"
+        hyprctl eval "hl.config({
+          decoration = {
+            shadow = { enabled = $effects },
+            blur = { enabled = $effects },
+            inactive_opacity = $inactive_opacity,
+          },
+          animations = { enabled = $effects },
+        })" >/dev/null
+        printf '%s\n' "$effects"
+      }
+
+      case "''${1:-apply}" in
+        apply)
+          update_profile
+          apply_state >/dev/null
+          ;;
+        toggle)
+          current="true"
+          if [ -r "$enabled_file" ]; then
+            IFS= read -r current < "$enabled_file" || true
+          fi
+          if [ "$current" = "true" ]; then
+            printf 'off\n' > "$mode_file"
+          else
+            printf 'on\n' > "$mode_file"
+          fi
+          update_profile
+          apply_state >/dev/null
+          ;;
+        auto)
+          printf 'auto\n' > "$mode_file"
+          update_profile
+          apply_state >/dev/null
+          ;;
+        *)
+          echo "usage: hypr-eyecandy [apply|toggle|auto]" >&2
+          exit 2
+          ;;
+      esac
+    '';
+  };
+
   startCommands =
     [
       "systemctl --user start hyprpolkitagent"
       "wl-paste --watch cliphist store"
       "sudo xremap ~/.config/xremap/config.yml"
       "easyeffects --gapplication-service"
+      "hypr-eyecandy apply"
       "noctalia"
     ]
     ++ optional (cfg.virtKeyboard && !cfg.touch.enable) "wvkbd-mobintl --hidden"
@@ -79,7 +202,15 @@ in {
 
     home.packages =
       optionals cfg.touch.autoRotate [pkgs.jq]
-      ++ optional cfg.touch.enable oskToggle;
+      ++ optional cfg.touch.enable oskToggle
+      ++ [eyecandy];
+
+    programs.noctalia.settings.hooks = mkIf config.features.home.wm.noctalia.enable {
+      started = "${eyecandy}/bin/hypr-eyecandy apply";
+      power_profile_changed = "${eyecandy}/bin/hypr-eyecandy apply";
+    };
+
+    programs.noctalia.extraPackages = mkIf config.features.home.wm.noctalia.enable [eyecandy];
 
     systemd.user.services.hyprland-tablet-mode = mkIf (cfg.touch.enable && cfg.virtKeyboard) {
       Unit = {
