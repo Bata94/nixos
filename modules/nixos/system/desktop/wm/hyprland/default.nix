@@ -9,7 +9,17 @@ with lib;
 let
   cfg = config.features.system.desktop.wm.hyprland;
 in {
-  options.features.system.desktop.wm.hyprland.enable = mkEnableOption "Enable Hyprland";
+  options.features.system.desktop.wm.hyprland = {
+    enable = mkEnableOption "Enable Hyprland";
+    autoLogin = {
+      enable = mkEnableOption "Automatically log in on tty1 and start Hyprland";
+      user = mkOption {
+        type = types.str;
+        default = "bata";
+        description = "User to log in automatically.";
+      };
+    };
+  };
 
   config = mkIf cfg.enable {
     features.system.desktop.wm = {
@@ -28,11 +38,23 @@ in {
         variant = "";
         options = "";
       };
+      displayManager.lightdm.enable = false;
       excludePackages = with pkgs; [
-        lightdm
         xterm
       ];
     };
+
+    services.getty = mkIf cfg.autoLogin.enable {
+      autologinUser = cfg.autoLogin.user;
+      autologinOnce = true;
+    };
+
+    programs.zsh.loginShellInit = mkIf cfg.autoLogin.enable ''
+      if [ -z "''${WAYLAND_DISPLAY:-}" ] && [ -z "''${DISPLAY:-}" ] \
+        && [ "$(tty)" = "/dev/tty1" ]; then
+        exec start-hyprland
+      fi
+    '';
 
     programs.hyprland = {
       enable = true;

@@ -56,7 +56,10 @@
       time.enable = true;
     };
     system = {
-      desktop.wm.hyprland.enable = true;
+      desktop.wm.hyprland = {
+        enable = true;
+        autoLogin.enable = true;
+      };
       services = {
         docker.enable = true;
         sshd.enable = true;

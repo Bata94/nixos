@@ -19,7 +19,10 @@
     };
     system = {
       desktop = {
-        wm.hyprland.enable = true;
+        wm.hyprland = {
+          enable = true;
+          autoLogin.enable = true;
+        };
         gaming.enable = true;
       };
       services = {
