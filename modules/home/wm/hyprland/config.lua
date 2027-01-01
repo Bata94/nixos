@@ -281,6 +281,52 @@ hl.bind("CTRL + Print", hl.dsp.exec_cmd("grimblast save active ~/Pictures/Screen
 
 hl.bind(mainMod .. " + P", hl.dsp.exec_cmd(ipc .. " power-cycle next"))
 
+-- Pass all keybinds to Moonlight while its window is focused, so shortcuts
+-- trigger on the remote host instead of locally. A few SUPER + SHIFT combos
+-- stay local for controlling the Moonlight window itself, and
+-- SUPER + SHIFT + Escape pauses/resumes passthrough.
+local moonlight_active = false
+
+local function is_moonlight(win)
+	return win ~= nil
+		and win.class ~= nil
+		and win.class:lower():find("moonlight", 1, true) ~= nil
+end
+
+hl.define_submap("moonlight-passthrough", function()
+	hl.bind("catchall", hl.dsp.no_op(), { non_consuming = true, dont_inhibit = true })
+	hl.bind("SUPER + SHIFT + F", hl.dsp.window.fullscreen(), { dont_inhibit = true })
+	hl.bind("SUPER + SHIFT + Q", hl.dsp.window.close(), { dont_inhibit = true })
+	hl.bind("SUPER + SHIFT + Escape", hl.dsp.submap("reset"), { dont_inhibit = true })
+end)
+
+hl.bind(
+	"SUPER + SHIFT + Escape",
+	function()
+		if moonlight_active then
+			hl.dispatch(hl.dsp.submap("moonlight-passthrough"))
+		end
+	end,
+	{ dont_inhibit = true }
+)
+
+-- Moonlight requests keyboard shortcut inhibition while streaming, which would
+-- stop even the local control binds above from firing. Deny that request.
+hl.window_rule({
+	name = "moonlight-no-shortcuts-inhibit",
+	match = { class = "(?i)moonlight" },
+	no_shortcuts_inhibit = true,
+})
+
+hl.on("window.active", function(win)
+	moonlight_active = is_moonlight(win)
+	if moonlight_active then
+		hl.dispatch(hl.dsp.submap("moonlight-passthrough"))
+	else
+		hl.dispatch(hl.dsp.submap("reset"))
+	end
+end)
+
 --------------------------------
 ---- WINDOWS AND WORKSPACES ----
 --------------------------------
