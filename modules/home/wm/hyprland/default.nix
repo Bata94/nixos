@@ -7,6 +7,7 @@
 with lib;
 let
   cfg = config.features.home.wm.hyprland;
+  wvkbd = pkgs.callPackage ./wvkbd.nix {};
 in {
   options.features.home.wm.hyprland = {
     enable = mkEnableOption "Enable Hyprland";
@@ -22,6 +23,7 @@ in {
       type = types.bool;
       default = false;
     };
+    powerKey = mkEnableOption "Handle the hardware power key through Hyprland and Noctalia";
     exec-once-services = mkOption {
       type = types.listOf types.str;
       default = [];
@@ -94,6 +96,6 @@ in {
         xdg-utils
         xdg-desktop-portal-hyprland
       ]
-      ++ optionals cfg.virtKeyboard [pkgs.wvkbd];
+      ++ optionals cfg.virtKeyboard [wvkbd];
   };
 }

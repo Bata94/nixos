@@ -9,13 +9,33 @@ with lib;
 let
   cfg = config.features.home.wm.hyprland;
   toLua = lib.generators.toLua {};
+  wvkbd = pkgs.callPackage ./wvkbd.nix {};
+
+  wvkbdCtl = pkgs.writers.writePython3Bin "wvkbdctl" {
+    doCheck = false;
+  } (builtins.readFile ./wvkbdctl.py);
 
   oskToggle = pkgs.writeShellApplication {
     name = "osk-toggle";
-    runtimeInputs = [pkgs.procps];
+    runtimeInputs = [wvkbdCtl];
     text = ''
-      if pgrep -x wvkbd-mobintl >/dev/null; then
-        pkill --signal RTMIN -x wvkbd-mobintl
+      exec wvkbdctl toggle
+    '';
+  };
+
+  powerKey = pkgs.writeShellApplication {
+    name = "hypr-power-key";
+    runtimeInputs = [
+      pkgs.hyprland
+      pkgs.jq
+    ];
+    text = ''
+      monitors="$(hyprctl -j monitors)"
+      if jq -e 'length > 0 and all(.dpmsStatus == false)' <<<"$monitors" >/dev/null; then
+        noctalia msg dpms-on >/dev/null
+      else
+        noctalia msg session lock >/dev/null
+        noctalia msg dpms-off >/dev/null
       fi
     '';
   };
@@ -156,7 +176,7 @@ let
       "hypr-eyecandy apply"
       "noctalia"
     ]
-    ++ optional (cfg.virtKeyboard && !cfg.touch.enable) "wvkbd-mobintl --hidden"
+    ++ optional (cfg.virtKeyboard && !cfg.touch.enable) "${wvkbd}/bin/wvkbd-de --hidden"
     ++ optional cfg.touch.autoRotate "iio-hyprland"
     ++ cfg.exec-once-services
     ++ cfg.exec-once-apps;
@@ -203,12 +223,20 @@ in {
     home.packages =
       optionals cfg.touch.autoRotate [pkgs.jq]
       ++ optional cfg.touch.enable oskToggle
+      ++ optionals cfg.virtKeyboard [wvkbdCtl]
+      ++ optionals cfg.powerKey [powerKey]
       ++ [eyecandy];
 
-    programs.noctalia.settings.hooks = mkIf config.features.home.wm.noctalia.enable {
-      started = "${eyecandy}/bin/hypr-eyecandy apply";
-      power_profile_changed = "${eyecandy}/bin/hypr-eyecandy apply";
-    };
+    programs.noctalia.settings.hooks = mkIf config.features.home.wm.noctalia.enable (
+      {
+        started = "${eyecandy}/bin/hypr-eyecandy apply";
+        power_profile_changed = "${eyecandy}/bin/hypr-eyecandy apply";
+      }
+      // optionalAttrs (cfg.touch.enable && cfg.virtKeyboard) {
+        session_locked = "${wvkbdCtl}/bin/wvkbdctl lock";
+        session_unlocked = "${wvkbdCtl}/bin/wvkbdctl unlock";
+      }
+    );
 
     programs.noctalia.extraPackages = mkIf config.features.home.wm.noctalia.enable [eyecandy];
 
@@ -220,7 +248,8 @@ in {
       };
       Service = {
         ExecStart = "${tabletModeDaemon}/bin/hyprland-tablet-mode";
-        Environment = ["WVKBD=${pkgs.wvkbd}/bin/wvkbd-mobintl"];
+        Environment = ["WVKBD=${wvkbd}/bin/wvkbd-de"];
+        KillMode = "control-group";
         Restart = "always";
         RestartSec = 2;
       };
@@ -237,9 +266,16 @@ in {
         inputs.hyprgrass.packages.${pkgs.stdenv.hostPlatform.system}.hyprgrass
       ];
 
-      extraLuaFiles = mkIf cfg.touch.enable {
-        touch = ./config-touch.lua;
-      };
+      extraLuaFiles =
+        optionalAttrs cfg.touch.enable {
+          touch = ./config-touch.lua;
+        }
+        // optionalAttrs cfg.virtKeyboard {
+          osk = ./config-osk.lua;
+        }
+        // optionalAttrs cfg.powerKey {
+          power = ./config-power.lua;
+        };
 
       systemd = {
         enable = true;

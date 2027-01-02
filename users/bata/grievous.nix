@@ -32,6 +32,7 @@
       hyprland = {
         enable = true;
         virtKeyboard = true;
+        powerKey = true;
         touch = {
           enable = true;
           autoRotate = true;
